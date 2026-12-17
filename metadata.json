@@ -1,0 +1,6 @@
+{
+  "name": "Crepúsculo — Exploração 3D na Floresta",
+  "description": "Jogo 3D realista de exploração em uma floresta densa ao entardecer com iluminação PBR, sombras suaves, raios de sol, água reflexiva e controles mobile.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

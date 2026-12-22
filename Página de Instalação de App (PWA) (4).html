@@ -1,0 +1,430 @@
+<!DOCTYPE html>
+<html lang="pt-BR" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>NovaApp - Instale o Aplicativo</title>
+    
+    <!-- Meta tags essenciais para parecer um App nativo ao instalar -->
+    <meta name="theme-color" content="#0f172a">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="NovaApp">
+    <link rel="manifest" href="./manifest.json">
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%233b82f6'/%3E%3Cstop offset='100%25' stop-color='%239333ea'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='512' height='512' rx='120' fill='url(%23g)'/%3E%3Cpath d='M280 96L144 288h96l-16 128 144-192h-96l8-128z' fill='%23ffffff'/%3E%3C/svg%3E">
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Fonte Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    
+    <!-- Ícones Lucide -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        brand: {
+                            400: '#60a5fa',
+                            500: '#3b82f6',
+                            600: '#2563eb',
+                        }
+                    },
+                    animation: {
+                        'float': 'float 6s ease-in-out infinite',
+                        'pulse-slow': 'pulse 4s cubic-bezier(0.4, 0, 0.6, 1) infinite',
+                    },
+                    keyframes: {
+                        float: {
+                            '0%, 100%': { transform: 'translateY(0)' },
+                            '50%': { transform: 'translateY(-15px)' },
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        /* Estilos customizados para efeitos de vidro e brilhos */
+        body {
+            background-color: #090d16;
+            color: #f8fafc;
+            overflow-x: hidden;
+        }
+        
+        .glass {
+            background: rgba(30, 41, 59, 0.45);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+        }
+
+        .glass-card {
+            background: linear-gradient(135deg, rgba(255, 255, 255, 0.05) 0%, rgba(255, 255, 255, 0.01) 100%);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.07);
+        }
+
+        .glow-bg {
+            position: fixed;
+            width: 500px;
+            height: 500px;
+            border-radius: 50%;
+            filter: blur(120px);
+            z-index: -1;
+            opacity: 0.35;
+            pointer-events: none;
+        }
+
+        /* Animação suave para o modal */
+        .modal-enter {
+            animation: modalFadeIn 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+
+        @keyframes modalFadeIn {
+            from { opacity: 0; transform: translateY(20px) scale(0.95); }
+            to { opacity: 1; transform: translateY(0) scale(1); }
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col justify-between antialiased selection:bg-blue-500 selection:text-white">
+
+    <!-- Efeitos de luz no fundo -->
+    <div class="glow-bg bg-blue-600 top-[-150px] left-[-100px] animate-pulse-slow"></div>
+    <div class="glow-bg bg-purple-600 bottom-[-150px] right-[-100px] animate-pulse-slow" style="animation-delay: 2s;"></div>
+
+    <!-- Navbar -->
+    <header class="w-full py-5 px-6 sm:px-10 max-w-6xl mx-auto flex justify-between items-center z-10">
+        <div class="flex items-center gap-3">
+            <!-- Logo do App -->
+            <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-blue-500 to-purple-600 flex items-center justify-center shadow-lg shadow-blue-500/30">
+                <i data-lucide="zap" class="w-6 h-6 text-white fill-white/20"></i>
+            </div>
+            <span class="font-bold text-xl tracking-tight text-white">Nova<span class="text-blue-400">App</span></span>
+        </div>
+
+        <button onclick="openInstallModal()" class="glass hover:bg-white/10 transition px-4 py-2 rounded-full text-sm font-medium text-white flex items-center gap-2">
+            <i data-lucide="download" class="w-4 h-4"></i>
+            <span class="hidden sm:inline">Baixar Agora</span>
+        </button>
+    </header>
+
+    <!-- Conteúdo Principal (Hero Section) -->
+    <main class="flex-grow flex items-center justify-center px-6 py-12 sm:py-16 max-w-6xl mx-auto w-full z-10">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-8 items-center w-full">
+            
+            <!-- Coluna da Esquerda: Texto e Ação -->
+            <div class="lg:col-span-6 text-center lg:text-left flex flex-col items-center lg:items-start">
+                <!-- Selo de Destaque -->
+                <div class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full glass text-xs font-medium text-blue-300 mb-6 border border-blue-500/20">
+                    <span class="w-2 h-2 rounded-full bg-blue-400 animate-ping"></span>
+                    Versão 2.0 disponível • Web App Nativo
+                </div>
+
+                <h1 class="text-4xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight text-white leading-[1.1] mb-6">
+                    Seu novo app favorito, <span class="text-transparent bg-clip-text bg-gradient-to-r from-blue-400 via-indigo-400 to-purple-400">direto na sua tela.</span>
+                </h1>
+
+                <p class="text-slate-400 text-base sm:text-lg max-w-xl mb-8 leading-relaxed">
+                    Sem precisar ir na loja de aplicativos. Instale instantaneamente como um app nativo, com carregamento ultra rápido, funcionamento offline e visual incrível.
+                </p>
+
+                <!-- Botão Principal de Instalação -->
+                <div class="flex flex-col sm:flex-row gap-4 w-full sm:w-auto">
+                    <button id="installBtn" onclick="handleInstallClick()" class="group relative px-8 py-4 rounded-2xl bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white font-semibold text-base shadow-xl shadow-blue-600/25 transition-all duration-200 hover:-translate-y-0.5 active:translate-y-0 flex items-center justify-center gap-3 w-full sm:w-auto">
+                        <i data-lucide="smartphone" class="w-5 h-5 group-hover:rotate-12 transition-transform"></i>
+                        <span id="installBtnText">Instalar Aplicativo</span>
+                    </button>
+
+                    <!-- Botão de Download Direto (APK / Arquivo) -->
+                    <button onclick="handleDirectDownload()" class="glass hover:bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 font-semibold px-6 py-4 rounded-2xl transition-all duration-200 hover:-translate-y-0.5 flex items-center justify-center gap-2 w-full sm:w-auto">
+                        <i data-lucide="download" class="w-5 h-5"></i>
+                        <span>Baixar App</span>
+                    </button>
+
+                    <button onclick="showToast('Link copiado para compartilhar!')" class="glass hover:bg-white/10 text-slate-200 font-medium px-6 py-4 rounded-2xl transition flex items-center justify-center gap-2 w-full sm:w-auto">
+                        <i data-lucide="share-2" class="w-5 h-5"></i>
+                        <span class="sm:hidden lg:inline">Compartilhar</span>
+                    </button>
+                </div>
+
+                <!-- Avaliações e Informações -->
+                <div class="mt-8 flex flex-wrap items-center justify-center lg:justify-start gap-6 text-sm text-slate-400">
+                    <div class="flex items-center gap-1.5">
+                        <div class="flex text-amber-400">
+                            <i data-lucide="star" class="w-4 h-4 fill-amber-400"></i>
+                            <i data-lucide="star" class="w-4 h-4 fill-amber-400"></i>
+                            <i data-lucide="star" class="w-4 h-4 fill-amber-400"></i>
+                            <i data-lucide="star" class="w-4 h-4 fill-amber-400"></i>
+                            <i data-lucide="star" class="w-4 h-4 fill-amber-400"></i>
+                        </div>
+                        <span class="font-semibold text-white">4.9</span>
+                    </div>
+                    <div class="h-4 w-[1px] bg-slate-700 hidden sm:block"></div>
+                    <div class="flex items-center gap-1.5">
+                        <i data-lucide="hard-drive" class="w-4 h-4 text-emerald-400"></i>
+                        <span>Apenas 2.4 MB</span>
+                    </div>
+                    <div class="h-4 w-[1px] bg-slate-700 hidden sm:block"></div>
+                    <div class="flex items-center gap-1.5">
+                        <i data-lucide="shield-check" class="w-4 h-4 text-blue-400"></i>
+                        <span>Verificado</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Coluna da Direita: Mockup do Celular -->
+            <div class="lg:col-span-6 flex justify-center relative mt-8 lg:mt-0">
+                <!-- Círculo decorativo atrás do celular -->
+                <div class="w-72 h-72 sm:w-96 sm:h-96 rounded-full bg-gradient-to-tr from-blue-600/20 to-purple-600/20 blur-2xl absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2"></div>
+
+                <!-- Corpo do Celular -->
+                <div class="relative w-[280px] sm:w-[310px] h-[560px] sm:h-[600px] bg-slate-900 rounded-[3rem] p-3 shadow-2xl border-[6px] border-slate-800 animate-float">
+                    <!-- Notch / Ilha Dinâmica -->
+                    <div class="absolute top-5 left-1/2 -translate-x-1/2 w-24 h-6 bg-black rounded-full z-20 flex items-center justify-end px-2">
+                        <div class="w-2.5 h-2.5 rounded-full bg-slate-800 border border-slate-700"></div>
+                    </div>
+
+                    <!-- Tela do App -->
+                    <div class="w-full h-full bg-[#0f172a] rounded-[2.2rem] overflow-hidden flex flex-col justify-between relative border border-white/5">
+                        
+                        <!-- Header da Tela -->
+                        <div class="pt-12 px-5 pb-4 flex justify-between items-center bg-gradient-to-b from-slate-800/50 to-transparent">
+                            <div>
+                                <p class="text-[11px] text-slate-400">Bem-vindo de volta</p>
+                                <p class="text-sm font-bold text-white">Painel Principal</p>
+                            </div>
+                            <div class="w-8 h-8 rounded-full bg-gradient-to-r from-blue-500 to-purple-500 flex items-center justify-center text-xs font-bold">
+                                NA
+                            </div>
+                        </div>
+
+                        <!-- Cards Internos Simulados -->
+                        <div class="px-5 space-y-3 flex-grow">
+                            <!-- Card Destaque -->
+                            <div class="p-4 rounded-2xl bg-gradient-to-br from-blue-600 to-indigo-700 shadow-lg shadow-blue-900/50">
+                                <div class="flex justify-between items-start mb-3">
+                                    <span class="text-xs font-medium text-blue-100">Status do App</span>
+                                    <span class="px-2 py-0.5 rounded-full bg-white/20 text-[10px] font-semibold">Online</span>
+                                </div>
+                                <p class="text-xl font-bold text-white mb-1">100% Rápido</p>
+                                <p class="text-[11px] text-blue-100/80">Rodando direto do seu dispositivo</p>
+                            </div>
+
+                            <!-- Lista de Recursos -->
+                            <div class="grid grid-cols-2 gap-3 pt-1">
+                                <div class="glass-card p-3.5 rounded-2xl">
+                                    <div class="w-8 h-8 rounded-lg bg-emerald-500/20 text-emerald-400 flex items-center justify-center mb-2">
+                                        <i data-lucide="wifi-off" class="w-4 h-4"></i>
+                                    </div>
+                                    <p class="text-xs font-semibold text-white">Offline</p>
+                                    <p class="text-[10px] text-slate-400">Sempre acessível</p>
+                                </div>
+                                <div class="glass-card p-3.5 rounded-2xl">
+                                    <div class="w-8 h-8 rounded-lg bg-purple-500/20 text-purple-400 flex items-center justify-center mb-2">
+                                        <i data-lucide="bell" class="w-4 h-4"></i>
+                                    </div>
+                                    <p class="text-xs font-semibold text-white">Alertas</p>
+                                    <p class="text-[10px] text-slate-400">Tempo real</p>
+                                </div>
+                            </div>
+
+                            <!-- Barra de atividade -->
+                            <div class="glass-card p-3.5 rounded-2xl flex items-center gap-3">
+                                <div class="w-10 h-10 rounded-xl bg-blue-500/20 flex items-center justify-center text-blue-400">
+                                    <i data-lucide="sparkles" class="w-5 h-5"></i>
+                                </div>
+                                <div class="flex-grow">
+                                    <p class="text-xs font-semibold text-white">Modo Tela Cheia</p>
+                                    <p class="text-[10px] text-slate-400">Sem barras do navegador</p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Bottom Navigation da Tela -->
+                        <div class="px-6 py-4 bg-slate-900/90 backdrop-blur-md border-t border-white/5 flex justify-between items-center text-slate-400">
+                            <i data-lucide="home" class="w-5 h-5 text-blue-400"></i>
+                            <i data-lucide="compass" class="w-5 h-5"></i>
+                            <div class="w-10 h-10 rounded-full bg-blue-600 text-white flex items-center justify-center -mt-6 shadow-lg shadow-blue-600/40">
+                                <i data-lucide="plus" class="w-5 h-5"></i>
+                            </div>
+                            <i data-lucide="heart" class="w-5 h-5"></i>
+                            <i data-lucide="user" class="w-5 h-5"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Rodapé -->
+    <footer class="w-full py-6 px-6 text-center text-xs text-slate-500 border-t border-white/5 z-10">
+        <p>© 2026 NovaApp • Feito com tecnologia Progressive Web App (PWA).</p>
+    </footer>
+
+    <!-- Modal de Instruções de Instalação (Especialmente útil para iPhone/iOS) -->
+    <div id="installModal" class="fixed inset-0 bg-black/70 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+        <div class="glass bg-slate-900/95 w-full max-w-md rounded-3xl p-6 border border-white/10 shadow-2xl modal-enter relative">
+            <!-- Fechar -->
+            <button onclick="closeInstallModal()" class="absolute top-4 right-4 text-slate-400 hover:text-white p-2 rounded-full hover:bg-white/5 transition">
+                <i data-lucide="x" class="w-5 h-5"></i>
+            </button>
+
+            <div class="flex items-center gap-4 mb-6">
+                <div class="w-14 h-14 rounded-2xl bg-gradient-to-br from-blue-500 to-purple-600 flex items-center justify-center shadow-lg">
+                    <i data-lucide="zap" class="w-8 h-8 text-white"></i>
+                </div>
+                <div>
+                    <h3 class="text-xl font-bold text-white">Instalar NovaApp</h3>
+                    <p class="text-sm text-slate-400">Adicione à sua tela inicial</p>
+                </div>
+            </div>
+
+            <!-- Passo a passo iOS -->
+            <div class="space-y-4 mb-6">
+                <p class="text-xs font-semibold uppercase tracking-wider text-blue-400">No iPhone / Safari:</p>
+                <div class="flex items-center gap-3 p-3 rounded-2xl bg-white/5">
+                    <div class="w-8 h-8 rounded-xl bg-slate-800 flex items-center justify-center text-blue-400 shrink-0">
+                        <i data-lucide="share" class="w-4 h-4"></i>
+                    </div>
+                    <p class="text-sm text-slate-200">1. Toque no ícone de <strong>Compartilhar</strong> na barra inferior.</p>
+                </div>
+                <div class="flex items-center gap-3 p-3 rounded-2xl bg-white/5">
+                    <div class="w-8 h-8 rounded-xl bg-slate-800 flex items-center justify-center text-blue-400 shrink-0">
+                        <i data-lucide="plus-square" class="w-4 h-4"></i>
+                    </div>
+                    <p class="text-sm text-slate-200">2. Role para baixo e toque em <strong>Adicionar à Tela de Início</strong>.</p>
+                </div>
+            </div>
+
+            <!-- Passo a passo Android -->
+            <div class="space-y-3 pt-4 border-t border-white/10">
+                <p class="text-xs font-semibold uppercase tracking-wider text-emerald-400">No Android / Chrome:</p>
+                <p class="text-sm text-slate-300">Toque nos <strong>3 pontinhos</strong> no canto superior direito e escolha <strong>"Instalar aplicativo"</strong>.</p>
+            </div>
+
+            <button onclick="closeInstallModal()" class="mt-6 w-full py-3.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-semibold transition">
+                Entendi!
+            </button>
+        </div>
+    </div>
+
+    <!-- Notificação Toast -->
+    <div id="toast" class="fixed bottom-6 left-1/2 -translate-x-1/2 glass bg-slate-800 text-white px-5 py-3 rounded-2xl shadow-2xl flex items-center gap-2 text-sm font-medium opacity-0 pointer-events-none transition-all duration-300 z-50 border border-white/10">
+        <i data-lucide="check-circle" class="w-4 h-4 text-emerald-400"></i>
+        <span id="toastMessage">Mensagem</span>
+    </div>
+
+    <script>
+        // Inicializa os ícones Lucide
+        lucide.createIcons();
+
+        // Registra o Service Worker (obrigatório para o Chrome liberar o botão "Instalar")
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('./sw.js').catch((err) => {
+                    console.log('Erro ao registrar SW:', err);
+                });
+            });
+        }
+
+        // Variável para guardar o evento nativo de instalação do PWA (Android/Chrome/Edge)
+        let deferredPrompt = null;
+
+        window.addEventListener('beforeinstallprompt', (e) => {
+            // Impede o navegador de mostrar o banner automático padrão
+            e.preventDefault();
+            // Guarda o evento para dispararmos quando o usuário clicar no botão
+            deferredPrompt = e;
+            const btnText = document.getElementById('installBtnText');
+            if (btnText) btnText.innerText = 'Instalar Agora';
+        });
+
+        // Ação quando o usuário clica em "Instalar Aplicativo"
+        async function handleInstallClick() {
+            if (deferredPrompt) {
+                deferredPrompt.prompt();
+                const { outcome } = await deferredPrompt.userChoice;
+                if (outcome === 'accepted') {
+                    showToast('App instalado com sucesso!');
+                }
+                deferredPrompt = null;
+            } else {
+                // Se não houver suporte automático (como iOS), abre as instruções
+                openInstallModal();
+            }
+        }
+
+        // Função acionada pelo botão de Download direto
+        function handleDirectDownload() {
+            // Quando você tiver o seu arquivo real (ex: NovaApp.apk), coloque o link aqui:
+            const apkUrl = ''; // Exemplo: './NovaApp.apk' ou 'https://seusite.com/NovaApp.apk'
+
+            if (apkUrl) {
+                const a = document.createElement('a');
+                a.href = apkUrl;
+                a.download = 'NovaApp.apk';
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                showToast('Iniciando o download do app...');
+            } else {
+                // Caso ainda não tenha o link do APK, mostra um aviso amigável
+                showToast('Coloque o link do seu APK na variável apkUrl!');
+            }
+        }
+
+        function openInstallModal() {
+            const modal = document.getElementById('installModal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeInstallModal() {
+            const modal = document.getElementById('installModal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        // Fecha o modal ao clicar fora dele
+        document.getElementById('installModal').addEventListener('click', (e) => {
+            if (e.target.id === 'installModal') {
+                closeInstallModal();
+            }
+        });
+
+        // Sistema de Toast sem usar alert()
+        function showToast(message) {
+            const toast = document.getElementById('toast');
+            const toastMsg = document.getElementById('toastMessage');
+            
+            // Copia o link atual caso seja a ação de compartilhar
+            if (message.includes('Link copiado')) {
+                const dummy = document.createElement('input');
+                document.body.appendChild(dummy);
+                dummy.value = window.location.href;
+                dummy.select();
+                document.execCommand('copy');
+                document.body.removeChild(dummy);
+            }
+
+            toastMsg.innerText = message;
+            toast.classList.remove('opacity-0', 'translate-y-4');
+            toast.classList.add('opacity-100', 'translate-y-0');
+
+            setTimeout(() => {
+                toast.classList.remove('opacity-100', 'translate-y-0');
+                toast.classList.add('opacity-0', 'translate-y-4');
+            }, 3000);
+        }
+    </script>
+</body>
+</html>

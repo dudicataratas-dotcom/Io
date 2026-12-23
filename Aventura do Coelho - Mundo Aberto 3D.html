@@ -1,0 +1,1056 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Aventura do Coelho - Mundo Aberto 3D</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #5ec6ff;
+      font-family: 'Inter', sans-serif;
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: none;
+    }
+    #game-container {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+    }
+    .joy-base {
+      background: rgba(255, 255, 255, 0.22);
+      border: 2px solid rgba(255, 255, 255, 0.65);
+      backdrop-filter: blur(4px);
+    }
+    .joy-knob {
+      background: rgba(255, 255, 255, 0.85);
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.25);
+    }
+    .game-btn {
+      background: rgba(255, 255, 255, 0.28);
+      border: 2px solid rgba(255, 255, 255, 0.78);
+      backdrop-filter: blur(4px);
+      box-shadow: 0 6px 14px rgba(0, 0, 0, 0.22);
+    }
+    .game-btn:active {
+      transform: scale(0.92);
+    }
+  </style>
+</head>
+<body>
+  <!-- Container do Canvas 3D -->
+  <div id="game-container"></div>
+
+  <!-- HUD Superior -->
+  <div class="fixed top-3 left-3 right-3 flex items-start justify-between pointer-events-none z-10">
+    <!-- Contador de Moedas -->
+    <div class="flex items-center gap-2 bg-black/35 backdrop-blur-sm border border-white/25 rounded-full px-3.5 py-1.5 shadow-lg">
+      <div class="w-7 h-7 rounded-full bg-gradient-to-br from-yellow-300 to-amber-500 border-2 border-yellow-100 flex items-center justify-center shadow-inner">
+        <div class="w-2.5 h-2.5 rounded-sm border-2 border-amber-700/70"></div>
+      </div>
+      <span id="coin-count" class="text-white font-extrabold text-xl tracking-wide drop-shadow">0</span>
+    </div>
+
+    <!-- Direita: Vida + Botões -->
+    <div class="flex items-center gap-2 pointer-events-auto">
+      <!-- Medidor de Vida -->
+      <div class="flex flex-col items-center mr-1">
+        <span class="text-[10px] font-extrabold text-white drop-shadow leading-none mb-0.5">Vida</span>
+        <div id="health-ring" class="w-11 h-11 rounded-full p-1 shadow-lg flex items-center justify-center" style="background: conic-gradient(#ef4444 0% 100%, #e5e7eb 100% 100%);">
+          <div class="w-full h-full rounded-full bg-white flex items-center justify-center">
+            <span id="health-text" class="text-slate-900 font-extrabold text-base leading-none">3</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Botão Configurações -->
+      <button id="btn-settings" title="Configurações" class="w-10 h-10 rounded-xl game-btn flex items-center justify-center text-white text-lg font-bold">
+        ⚙️
+      </button>
+      <!-- Botão Dica -->
+      <button id="btn-help" title="Controles" class="w-10 h-10 rounded-xl game-btn flex items-center justify-center text-white font-extrabold text-base">
+        ?
+      </button>
+      <!-- Botão Pausa -->
+      <button id="btn-pause" title="Pausar" class="w-10 h-10 rounded-xl game-btn flex items-center justify-center text-white font-extrabold text-sm">
+        II
+      </button>
+    </div>
+  </div>
+
+  <!-- Controles Touch (Celular / Tablet) -->
+  <div id="touch-controls-layer" class="fixed inset-x-0 bottom-0 p-4 sm:p-6 flex items-end justify-between pointer-events-none z-10 hidden">
+    <!-- Lado Esquerdo: Analógicos -->
+    <div class="flex items-end gap-3 pointer-events-auto">
+      <!-- Analógico Principal (Andar) -->
+      <div id="joystick-zone" class="relative w-28 h-28 rounded-full joy-base flex items-center justify-center">
+        <div id="joystick-knob" class="w-12 h-12 rounded-full joy-knob"></div>
+      </div>
+
+      <!-- Analógico Mão Esquerda (Virtual Hands) -->
+      <div id="joy-hand-left" class="hidden relative w-24 h-24 rounded-full joy-base flex items-center justify-center">
+        <span class="absolute -top-5 text-[10px] font-bold text-white drop-shadow">Mão E</span>
+        <div id="knob-hand-left" class="w-10 h-10 rounded-full joy-knob"></div>
+      </div>
+
+      <!-- Analógico Mão Direita (Virtual Hands) -->
+      <div id="joy-hand-right" class="hidden relative w-24 h-24 rounded-full joy-base flex items-center justify-center">
+        <span class="absolute -top-5 text-[10px] font-bold text-white drop-shadow">Mão D</span>
+        <div id="knob-hand-right" class="w-10 h-10 rounded-full joy-knob"></div>
+      </div>
+    </div>
+
+    <!-- Lado Direito: Botões A e B -->
+    <div class="flex items-end gap-3 pointer-events-auto">
+      <button id="btn-b" class="w-16 h-16 rounded-full game-btn text-white font-extrabold text-2xl flex items-center justify-center mb-5">
+        B
+      </button>
+      <button id="btn-a" class="w-20 h-20 rounded-full game-btn text-white font-extrabold text-3xl flex items-center justify-center">
+        A
+      </button>
+    </div>
+  </div>
+
+  <!-- Modal de Configurações (Mobile) -->
+  <div id="settings-overlay" class="hidden fixed inset-0 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4 z-40">
+    <div class="bg-white rounded-3xl shadow-2xl max-w-sm w-full p-5 text-slate-900">
+      <div class="flex items-center justify-between mb-4">
+        <h2 class="text-lg font-extrabold">Configurações</h2>
+        <button id="btn-close-settings" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 font-bold text-slate-600">✕</button>
+      </div>
+
+      <!-- Primeira Pessoa -->
+      <div class="flex items-center justify-between p-3 rounded-2xl bg-slate-50 border border-slate-200 mb-4">
+        <div>
+          <p class="font-bold text-sm">Primeira Pessoa</p>
+          <p class="text-[11px] text-slate-500">Câmera nos olhos do coelho</p>
+        </div>
+        <button id="toggle-fp" class="px-3 py-1.5 rounded-xl font-bold text-xs bg-gray-300 text-gray-700 transition">OFF</button>
+      </div>
+
+      <!-- Virtual Hands -->
+      <div class="mb-4">
+        <p class="font-bold text-sm mb-2">Virtual Hands</p>
+        <div class="flex flex-col gap-2">
+          <button data-vh="off" class="vh-btn w-full py-2 px-3 rounded-xl text-xs font-bold border-2 border-amber-500 bg-amber-400 text-gray-900">
+            Desligado (1 analógico)
+          </button>
+          <button data-vh="hands" class="vh-btn w-full py-2 px-3 rounded-xl text-xs font-bold border-2 border-gray-200 bg-white text-gray-700">
+            Só Mãos (3 analógicos)
+          </button>
+          <button data-vh="walk" class="vh-btn w-full py-2 px-3 rounded-xl text-xs font-bold border-2 border-gray-200 bg-white text-gray-700">
+            Andar Gorilla Tag (2 analógicos)
+          </button>
+        </div>
+      </div>
+
+      <button id="btn-save-settings" class="w-full py-2.5 rounded-2xl bg-sky-500 hover:bg-sky-600 text-white font-bold text-sm shadow-md">
+        Concluir
+      </button>
+    </div>
+  </div>
+
+  <!-- Tela Inicial Profissional -->
+  <div id="modal-overlay" class="fixed inset-0 bg-gradient-to-b from-sky-900/75 via-sky-800/70 to-slate-900/85 backdrop-blur-md flex items-center justify-center p-4 z-30">
+    <div class="bg-slate-900/90 border border-white/20 rounded-3xl shadow-2xl max-w-lg w-full p-6 sm:p-8 text-center text-white">
+      <div class="inline-block px-3 py-1 rounded-full bg-amber-400/20 border border-amber-300/40 text-amber-300 text-xs font-bold tracking-widest uppercase mb-3">
+        Mundo Aberto 3D
+      </div>
+      <h1 id="modal-title" class="text-3xl sm:text-4xl font-bold tracking-tight mb-2">
+        Aventura do Coelho
+      </h1>
+      <p id="modal-desc" class="text-slate-300 text-sm sm:text-base mb-6">
+        Aonde você está jogando?
+      </p>
+
+      <!-- Seletor de Plataforma -->
+      <div id="platform-picker" class="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-5">
+        <button data-platform="pc" class="platform-btn group flex flex-col items-center justify-center gap-2 p-4 rounded-2xl bg-white/10 hover:bg-sky-500/30 border border-white/20 hover:border-sky-400 transition">
+          <svg class="w-8 h-8 text-sky-300" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <rect x="2" y="3" width="20" height="14" rx="2"></rect>
+            <path d="M8 21h8M12 17v4"></path>
+          </svg>
+          <span class="font-bold text-sm">Computador</span>
+        </button>
+
+        <button data-platform="mobile" class="platform-btn group flex flex-col items-center justify-center gap-2 p-4 rounded-2xl bg-white/10 hover:bg-emerald-500/30 border border-white/20 hover:border-emerald-400 transition">
+          <svg class="w-8 h-8 text-emerald-300" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <rect x="6" y="2" width="12" height="20" rx="2"></rect>
+            <path d="M12 18h.01"></path>
+          </svg>
+          <span class="font-bold text-sm">Celular / Tablet</span>
+        </button>
+
+        <button data-platform="vr" class="platform-btn group flex flex-col items-center justify-center gap-2 p-4 rounded-2xl bg-white/10 hover:bg-purple-500/30 border border-white/20 hover:border-purple-400 transition">
+          <svg class="w-8 h-8 text-purple-300" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <rect x="2" y="7" width="20" height="10" rx="3"></rect>
+            <circle cx="8" cy="12" r="2"></circle>
+            <circle cx="16" cy="12" r="2"></circle>
+          </svg>
+          <span class="font-bold text-sm">VR</span>
+        </button>
+      </div>
+
+      <button id="btn-play" class="hidden w-full py-3.5 rounded-2xl bg-gradient-to-r from-amber-400 to-yellow-500 text-slate-950 font-bold text-lg shadow-lg active:translate-y-0.5 transition">
+        CONTINUAR
+      </button>
+    </div>
+  </div>
+
+  <!-- Aviso rápido de moeda/área -->
+  <div id="toast" class="fixed top-20 left-1/2 -translate-x-1/2 bg-black/60 text-white px-4 py-1.5 rounded-full text-sm font-bold backdrop-blur-sm pointer-events-none opacity-0 transition-opacity duration-300 z-20">
+    +1 Moeda!
+  </div>
+
+  <script>
+    // =====================================================
+    // Estado Global do Jogo
+    // =====================================================
+    let scene, camera, renderer, clock;
+    let playerGroup, waterMesh, waterfallTex;
+    let isPaused = true;
+    let isFirstPerson = false;
+    let isInVR = false;
+    let virtualHandsMode = 'off';
+    let currentPlatform = null;
+
+    let playerPos = new THREE.Vector3(0, 4, 8);
+    let playerVel = new THREE.Vector3(0, 0, 0);
+    let playerYaw = 0;
+    let isGrounded = false;
+    let coyoteTimer = 0;
+    let dashTimer = 0;
+    let dashCooldown = 0;
+    let walkAnimTime = 0;
+
+    let camYaw = 0;
+    let camPitch = 0.32;
+    let camDist = 11;
+    let isDraggingCam = false;
+    let lastCamX = 0, lastCamY = 0;
+    let camTouchId = null;
+
+    let health = 3;
+    const maxHealth = 3;
+    let coinCount = 0;
+    let totalCoins = 0;
+
+    const solidBoxes = [];
+    const coins = [];
+    const clouds = [];
+    const bodyParts = {};
+    const keys = {};
+
+    const joyVec = { x: 0, y: 0 };
+    const handLeftVec = { x: 0, y: 0 };
+    const handRightVec = { x: 0, y: 0 };
+    let prevHandLeftY = 0, prevHandRightY = 0;
+    let gorillaVelX = 0, gorillaVelZ = 0;
+    let gorillaHopCooldown = 0;
+
+    // VR placeholders
+    let vrRig, vrController0, vrController1;
+    let vrPrevPos0 = new THREE.Vector3();
+    let vrPrevPos1 = new THREE.Vector3();
+    let vrInitPrev = false;
+
+    // Referências de UI
+    let modalOverlay, modalTitle, modalDesc, btnPlay, platformPicker;
+    let toastEl, healthTextEl, healthRingEl, coinCountEl;
+
+    function createGoldBlockTexture() {
+      const c = document.createElement('canvas');
+      c.width = 128; c.height = 128;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#facc15';
+      ctx.fillRect(0, 0, 128, 128);
+      ctx.strokeStyle = '#ca8a04';
+      ctx.lineWidth = 10;
+      ctx.strokeRect(5, 5, 118, 118);
+      ctx.fillStyle = '#fde047';
+      ctx.beginPath();
+      ctx.moveTo(64, 22); ctx.lineTo(106, 64); ctx.lineTo(64, 106); ctx.lineTo(22, 64);
+      ctx.closePath();
+      ctx.fill();
+      const tex = new THREE.CanvasTexture(c);
+      return tex;
+    }
+
+    function createWaterfallTexture() {
+      const c = document.createElement('canvas');
+      c.width = 64; c.height = 128;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#06b6d4';
+      ctx.fillRect(0, 0, 64, 128);
+      ctx.fillStyle = '#a5f3fc';
+      for (let i = 0; i < 6; i++) {
+        ctx.fillRect(i * 12, (i * 23) % 128, 6, 36);
+      }
+      const tex = new THREE.CanvasTexture(c);
+      tex.wrapS = THREE.RepeatWrapping;
+      tex.wrapT = THREE.RepeatWrapping;
+      return tex;
+    }
+
+    function init() {
+      modalOverlay = document.getElementById('modal-overlay');
+      modalTitle = document.getElementById('modal-title');
+      modalDesc = document.getElementById('modal-desc');
+      btnPlay = document.getElementById('btn-play');
+      platformPicker = document.getElementById('platform-picker');
+      toastEl = document.getElementById('toast');
+      healthTextEl = document.getElementById('health-text');
+      healthRingEl = document.getElementById('health-ring');
+      coinCountEl = document.getElementById('coin-count');
+
+      scene = new THREE.Scene();
+      scene.background = new THREE.Color(0x5ec6ff);
+      scene.fog = new THREE.Fog(0x5ec6ff, 45, 110);
+
+      camera = new THREE.PerspectiveCamera(65, window.innerWidth / window.innerHeight, 0.1, 200);
+      renderer = new THREE.WebGLRenderer({ antialias: true });
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      renderer.shadowMap.enabled = true;
+      renderer.xr.enabled = true;
+      document.getElementById('game-container').appendChild(renderer.domElement);
+
+      clock = new THREE.Clock();
+
+      // Luzes
+      scene.add(new THREE.HemisphereLight(0xffffff, 0x38bdf8, 0.9));
+      const dirLight = new THREE.DirectionalLight(0xffffff, 0.95);
+      dirLight.position.set(18, 30, 14);
+      dirLight.castShadow = true;
+      scene.add(dirLight);
+
+      // VR Rig
+      vrRig = new THREE.Group();
+      scene.add(vrRig);
+      vrController0 = renderer.xr.getController(0);
+      vrController1 = renderer.xr.getController(1);
+      vrRig.add(vrController0);
+      vrRig.add(vrController1);
+
+      buildWorld();
+      buildPlayer();
+      setupControls();
+      setupPlatformPicker();
+      updateHealthUI();
+
+      window.addEventListener('resize', onWindowResize);
+      renderer.setAnimationLoop(animate);
+    }
+
+    function setupPlatformPicker() {
+      const touchControls = document.getElementById('touch-controls-layer');
+      const btnSettings = document.getElementById('btn-settings');
+
+      document.querySelectorAll('.platform-btn').forEach(btn => {
+        btn.addEventListener('click', async () => {
+          currentPlatform = btn.dataset.platform;
+
+          if (currentPlatform === 'pc') {
+            touchControls.classList.add('hidden');
+            btnSettings.classList.add('hidden');
+            isFirstPerson = false;
+            isPaused = false;
+            modalOverlay.classList.add('hidden');
+            showToast('Modo Computador: WASD + Espaço + Shift');
+          } else if (currentPlatform === 'mobile') {
+            touchControls.classList.remove('hidden');
+            btnSettings.classList.remove('hidden');
+            isPaused = false;
+            modalOverlay.classList.add('hidden');
+            showToast('Modo Celular / Tablet ativado');
+          } else if (currentPlatform === 'vr') {
+            touchControls.classList.add('hidden');
+            if (navigator.xr && await navigator.xr.isSessionSupported('immersive-vr')) {
+              const session = await navigator.xr.requestSession('immersive-vr');
+              renderer.xr.setSession(session);
+              isInVR = true;
+              isFirstPerson = true;
+              isPaused = false;
+              modalOverlay.classList.add('hidden');
+            } else {
+              showToast('VR não detectado neste navegador');
+            }
+          }
+        });
+      });
+    }
+
+    // =====================================================
+    // Construção do Mundo Aberto
+    // =====================================================
+    function addBox(x, y, z, w, h, d, mat) {
+      const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+      mesh.position.set(x, y, z);
+      mesh.castShadow = true;
+      mesh.receiveShadow = true;
+      scene.add(mesh);
+      solidBoxes.push({
+        minX: x - w / 2, maxX: x + w / 2,
+        minY: y - h / 2, maxY: y + h / 2,
+        minZ: z - d / 2, maxZ: z + d / 2
+      });
+      return mesh;
+    }
+
+    function addCoin(x, y, z) {
+      const coinMat = new THREE.MeshStandardMaterial({
+        color: 0xfacc15, metalness: 0.65, roughness: 0.25, emissive: 0x854d0e, emissiveIntensity: 0.25
+      });
+      const mesh = new THREE.Mesh(new THREE.CylinderGeometry(0.6, 0.6, 0.18, 16), coinMat);
+      mesh.rotation.x = Math.PI / 2;
+      mesh.position.set(x, y, z);
+      mesh.castShadow = true;
+      scene.add(mesh);
+      coins.push({ mesh, collected: false, baseY: y });
+      totalCoins++;
+    }
+
+    function buildWorld() {
+      const grassMat = new THREE.MeshStandardMaterial({ color: 0x22c55e, roughness: 0.8 });
+      const dirtMat = new THREE.MeshStandardMaterial({ color: 0x92400e, roughness: 0.9 });
+      const goldTex = createGoldBlockTexture();
+      const goldMat = new THREE.MeshStandardMaterial({ map: goldTex, roughness: 0.35, metalness: 0.2 });
+      waterfallTex = createWaterfallTexture();
+      const waterfallMat = new THREE.MeshStandardMaterial({
+        map: waterfallTex, transparent: true, opacity: 0.88, side: THREE.DoubleSide
+      });
+
+      // Ilha principal
+      addBox(0, -1, 0, 42, 4, 42, grassMat);
+      addBox(0, -5, 0, 38, 6, 38, dirtMat);
+
+      // Escadinha de blocos dourados (igual à imagem!)
+      addBox(-6, 2.5, -6, 4.5, 3, 4.5, goldMat);
+      addBox(-6, 4.5, -10.5, 4.5, 7, 4.5, goldMat);
+      addBox(-6, 6.5, -15, 4.5, 11, 4.5, goldMat);
+      addCoin(-6, 5.2, -6);
+      addCoin(-6, 9.2, -10.5);
+      addCoin(-6, 13.2, -15);
+
+      // Lago e cachoeira
+      const waterMat = new THREE.MeshStandardMaterial({
+        color: 0x06b6d4, transparent: true, opacity: 0.78, roughness: 0.15
+      });
+      waterMesh = new THREE.Mesh(new THREE.PlaneGeometry(18, 16), waterMat);
+      waterMesh.rotation.x = -Math.PI / 2;
+      waterMesh.position.set(11, 0.45, -10);
+      scene.add(waterMesh);
+
+      const wf = new THREE.Mesh(new THREE.PlaneGeometry(6, 12), waterfallMat);
+      wf.position.set(17, 6.5, -18);
+      scene.add(wf);
+      addBox(17, 12.5, -19.5, 8, 2, 4, grassMat);
+
+      // Moedas espalhadas pela ilha
+      [[4, 2.2, 4], [8, 2.2, 0], [-10, 2.2, 6], [0, 2.2, -12], [10, 2.2, 10]].forEach(([cx, cy, cz]) => addCoin(cx, cy, cz));
+
+      // Árvores simples
+      const trunkMat = new THREE.MeshStandardMaterial({ color: 0x78350f });
+      const leafMat = new THREE.MeshStandardMaterial({ color: 0x16a34a });
+      [[-14, 1, 10], [14, 1, 12], [-15, 1, -12], [12, 1, -2]].forEach(([tx, ty, tz]) => {
+        const trunk = new THREE.Mesh(new THREE.BoxGeometry(1.1, 4.2, 1.1), trunkMat);
+        trunk.position.set(tx, ty + 2, tz);
+        trunk.castShadow = true;
+        scene.add(trunk);
+        const top = new THREE.Mesh(new THREE.BoxGeometry(3.8, 3.2, 3.8), leafMat);
+        top.position.set(tx, ty + 5, tz);
+        top.castShadow = true;
+        scene.add(top);
+      });
+
+      // Nuvens
+      const cloudMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.9 });
+      for (let i = 0; i < 8; i++) {
+        const cl = new THREE.Mesh(new THREE.BoxGeometry(8 + Math.random() * 6, 2.2, 5), cloudMat);
+        cl.position.set(-50 + i * 16, 26 + (i % 3) * 4, -30 + (i % 4) * 18);
+        scene.add(cl);
+        clouds.push(cl);
+      }
+    }
+
+    // =====================================================
+    // Personagem: Coelho fiel (SEM braços, só mãos flutuantes!)
+    // =====================================================
+    function buildPlayer() {
+      playerGroup = new THREE.Group();
+      const whiteMat = new THREE.MeshStandardMaterial({ color: 0xf9fafb, roughness: 0.6 });
+      const pinkMat = new THREE.MeshStandardMaterial({ color: 0xf9a8d4, roughness: 0.5 });
+      const blueMat = new THREE.MeshStandardMaterial({ color: 0x0ea5e9, roughness: 0.4 });
+      const darkMat = new THREE.MeshStandardMaterial({ color: 0x111827 });
+
+      // Tronco
+      const torso = new THREE.Mesh(new THREE.BoxGeometry(0.95, 1.15, 0.72), whiteMat);
+      torso.position.y = 1.25;
+      torso.castShadow = true;
+      playerGroup.add(torso);
+
+      // Alças azuis da mochila
+      [-0.28, 0.28].forEach(sx => {
+        const strap = new THREE.Mesh(new THREE.BoxGeometry(0.11, 1.05, 0.78), blueMat);
+        strap.position.set(sx, 1.28, 0);
+        playerGroup.add(strap);
+      });
+
+      // Cabeça quadrada
+      const head = new THREE.Mesh(new THREE.BoxGeometry(1.15, 1.05, 0.95), whiteMat);
+      head.position.y = 2.4;
+      head.castShadow = true;
+      playerGroup.add(head);
+      bodyParts.head = [];
+      bodyParts.head.push(head);
+
+      // Orelhas com interior rosa
+      [-0.32, 0.32].forEach(ex => {
+        const ear = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.85, 0.22), whiteMat);
+        ear.position.set(ex, 3.28, -0.05);
+        ear.castShadow = true;
+        playerGroup.add(ear);
+        bodyParts.head.push(ear);
+        const inner = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.58, 0.24), pinkMat);
+        inner.position.set(ex, 3.25, -0.02);
+        playerGroup.add(inner);
+        bodyParts.head.push(inner);
+      });
+
+      // Olhos, nariz e dentinhos
+      [-0.24, 0.24].forEach(ox => {
+        const eye = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.28, 0.08), darkMat);
+        eye.position.set(ox, 2.46, 0.47);
+        playerGroup.add(eye);
+        bodyParts.head.push(eye);
+      });
+      const nose = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.12, 0.1), pinkMat);
+      nose.position.set(0, 2.24, 0.5);
+      playerGroup.add(nose);
+      bodyParts.head.push(nose);
+      const tooth = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.18, 0.06), whiteMat);
+      tooth.position.set(0, 2.02, 0.49);
+      playerGroup.add(tooth);
+      bodyParts.head.push(tooth);
+
+      // Mãos flutuantes (sem braços!)
+      const leftHand = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.32, 0.32), whiteMat);
+      leftHand.position.set(-0.78, 1.28, 0.15);
+      leftHand.castShadow = true;
+      playerGroup.add(leftHand);
+      bodyParts.leftHand = leftHand;
+
+      const rightHand = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.32, 0.32), whiteMat);
+      rightHand.position.set(0.78, 1.28, 0.15);
+      rightHand.castShadow = true;
+      playerGroup.add(rightHand);
+      bodyParts.rightHand = rightHand;
+
+      // Pezinhos flutuantes
+      const leftFoot = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.18, 0.62), whiteMat);
+      leftFoot.position.set(-0.28, 0.15, 0.08);
+      leftFoot.castShadow = true;
+      playerGroup.add(leftFoot);
+      bodyParts.leftFoot = leftFoot;
+
+      const rightFoot = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.18, 0.62), whiteMat);
+      rightFoot.position.set(0.28, 0.15, 0.08);
+      rightFoot.castShadow = true;
+      playerGroup.add(rightFoot);
+      bodyParts.rightFoot = rightFoot;
+
+      playerGroup.position.copy(playerPos);
+      scene.add(playerGroup);
+    }
+
+    // =====================================================
+    // Controles: Teclado, Mouse, Multitouch e Configurações
+    // =====================================================
+    function setupJoystick(zoneId, knobId, vec) {
+      const zone = document.getElementById(zoneId);
+      const knob = document.getElementById(knobId);
+      let touchId = null;
+      const maxR = 42;
+
+      function updatePos(clientX, clientY) {
+        const rect = zone.getBoundingClientRect();
+        let dx = clientX - (rect.left + rect.width / 2);
+        let dy = clientY - (rect.top + rect.height / 2);
+        const dist = Math.hypot(dx, dy);
+        if (dist > maxR) {
+          dx = (dx / dist) * maxR;
+          dy = (dy / dist) * maxR;
+        }
+        vec.x = dx / maxR;
+        vec.y = dy / maxR;
+        knob.style.transform = `translate(${dx}px, ${dy}px)`;
+      }
+
+      function resetPos() {
+        vec.x = 0;
+        vec.y = 0;
+        knob.style.transform = 'translate(0px, 0px)';
+        touchId = null;
+      }
+
+      zone.addEventListener('touchstart', (e) => {
+        e.preventDefault();
+        if (touchId === null) {
+          const t = e.changedTouches[0];
+          touchId = t.identifier;
+          updatePos(t.clientX, t.clientY);
+        }
+      }, { passive: false });
+
+      zone.addEventListener('touchmove', (e) => {
+        e.preventDefault();
+        for (const t of e.changedTouches) {
+          if (t.identifier === touchId) {
+            updatePos(t.clientX, t.clientY);
+            break;
+          }
+        }
+      }, { passive: false });
+
+      const endHandler = (e) => {
+        for (const t of e.changedTouches) {
+          if (t.identifier === touchId) {
+            resetPos();
+            break;
+          }
+        }
+      };
+      zone.addEventListener('touchend', endHandler);
+      zone.addEventListener('touchcancel', endHandler);
+
+      // Suporte a mouse para testar no PC
+      let mouseDown = false;
+      zone.addEventListener('mousedown', (e) => { mouseDown = true; updatePos(e.clientX, e.clientY); });
+      window.addEventListener('mousemove', (e) => { if (mouseDown) updatePos(e.clientX, e.clientY); });
+      window.addEventListener('mouseup', () => { if (mouseDown) { mouseDown = false; resetPos(); } });
+    }
+
+    function setupControls() {
+      // Botão Jogar / Explorar
+      btnPlay.addEventListener('click', () => {
+        isPaused = false;
+        modalOverlay.classList.add('hidden');
+      });
+
+      document.getElementById('btn-pause').addEventListener('click', () => {
+        isPaused = true;
+        modalTitle.textContent = 'Jogo Pausado';
+        modalDesc.innerHTML = 'Pronto para continuar explorando?';
+        platformPicker.classList.add('hidden');
+        btnPlay.classList.remove('hidden');
+        btnPlay.textContent = 'CONTINUAR';
+        modalOverlay.classList.remove('hidden');
+      });
+
+      document.getElementById('btn-help').addEventListener('click', () => {
+        isPaused = true;
+        modalTitle.textContent = 'Controles';
+        modalDesc.innerHTML = '<b>Celular:</b> Analógico para andar • <b>A</b> Pular • <b>B</b> Dash • <b>Configurações</b>: 1ª Pessoa & Virtual Hands<br><b>PC:</b> WASD/Setas • <b>Espaço</b> Pular • <b>Shift</b> Dash';
+        platformPicker.classList.add('hidden');
+        btnPlay.classList.remove('hidden');
+        btnPlay.textContent = 'VOLTAR AO JOGO';
+        modalOverlay.classList.remove('hidden');
+      });
+
+      // Configurações (Primeira Pessoa + Virtual Hands)
+      const settingsOverlay = document.getElementById('settings-overlay');
+      const joyMain = document.getElementById('joystick-zone');
+      const joyHandL = document.getElementById('joy-hand-left');
+      const joyHandR = document.getElementById('joy-hand-right');
+      const toggleFp = document.getElementById('toggle-fp');
+
+      document.getElementById('btn-settings').addEventListener('click', () => {
+        settingsOverlay.classList.remove('hidden');
+      });
+      document.getElementById('btn-close-settings').addEventListener('click', () => {
+        settingsOverlay.classList.add('hidden');
+      });
+      document.getElementById('btn-save-settings').addEventListener('click', () => {
+        settingsOverlay.classList.add('hidden');
+      });
+
+      toggleFp.addEventListener('click', () => {
+        isFirstPerson = !isFirstPerson;
+        toggleFp.textContent = isFirstPerson ? 'ON' : 'OFF';
+        toggleFp.className = isFirstPerson
+          ? 'px-3 py-1.5 rounded-xl font-bold text-xs bg-sky-500 text-white transition'
+          : 'px-3 py-1.5 rounded-xl font-bold text-xs bg-gray-300 text-gray-700 transition';
+      });
+
+      document.querySelectorAll('.vh-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          virtualHandsMode = btn.dataset.vh;
+          document.querySelectorAll('.vh-btn').forEach(b => {
+            b.className = 'vh-btn w-full py-2 px-3 rounded-xl text-xs font-bold border-2 border-gray-200 bg-white text-gray-700';
+          });
+          btn.className = 'vh-btn w-full py-2 px-3 rounded-xl text-xs font-bold border-2 border-amber-500 bg-amber-400 text-gray-900';
+
+          if (virtualHandsMode === 'off') {
+            joyMain.classList.remove('hidden');
+            joyHandL.classList.add('hidden');
+            joyHandR.classList.add('hidden');
+          } else if (virtualHandsMode === 'hands') {
+            joyMain.classList.remove('hidden');
+            joyHandL.classList.remove('hidden');
+            joyHandR.classList.remove('hidden');
+          } else {
+            joyMain.classList.add('hidden');
+            joyHandL.classList.remove('hidden');
+            joyHandR.classList.remove('hidden');
+          }
+        });
+      });
+
+      // Botões A e B
+      document.getElementById('btn-a').addEventListener('click', triggerJump);
+      document.getElementById('btn-b').addEventListener('click', triggerDash);
+      document.getElementById('btn-a').addEventListener('touchstart', (e) => { e.preventDefault(); triggerJump(); }, { passive: false });
+      document.getElementById('btn-b').addEventListener('touchstart', (e) => { e.preventDefault(); triggerDash(); }, { passive: false });
+
+      // Os 3 Joysticks com multitouch independente
+      setupJoystick('joystick-zone', 'joystick-knob', joyVec);
+      setupJoystick('joy-hand-left', 'knob-hand-left', handLeftVec);
+      setupJoystick('joy-hand-right', 'knob-hand-right', handRightVec);
+
+      // Teclado
+      window.addEventListener('keydown', (e) => {
+        keys[e.code] = true;
+        if (e.code === 'Space') triggerJump();
+        if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') triggerDash();
+      });
+      window.addEventListener('keyup', (e) => { keys[e.code] = false; });
+
+      // Câmera por toque/arraste
+      const container = document.getElementById('game-container');
+      container.addEventListener('mousedown', (e) => { isDraggingCam = true; lastCamX = e.clientX; lastCamY = e.clientY; });
+      window.addEventListener('mousemove', (e) => {
+        if (!isDraggingCam) return;
+        camYaw -= (e.clientX - lastCamX) * 0.007;
+        camPitch = Math.max(0.08, Math.min(1.2, camPitch + (e.clientY - lastCamY) * 0.006));
+        lastCamX = e.clientX; lastCamY = e.clientY;
+      });
+      window.addEventListener('mouseup', () => { isDraggingCam = false; });
+
+      container.addEventListener('touchstart', (e) => {
+        if (camTouchId === null) {
+          const t = e.changedTouches[0];
+          camTouchId = t.identifier;
+          lastCamX = t.clientX; lastCamY = t.clientY;
+        }
+      });
+      container.addEventListener('touchmove', (e) => {
+        for (const t of e.changedTouches) {
+          if (t.identifier === camTouchId) {
+            camYaw -= (t.clientX - lastCamX) * 0.008;
+            camPitch = Math.max(0.08, Math.min(1.2, camPitch + (t.clientY - lastCamY) * 0.006));
+            lastCamX = t.clientX; lastCamY = t.clientY;
+            break;
+          }
+        }
+      });
+      container.addEventListener('touchend', (e) => {
+        for (const t of e.changedTouches) {
+          if (t.identifier === camTouchId) { camTouchId = null; break; }
+        }
+      });
+    }
+
+    function triggerJump() {
+      if (isPaused) return;
+      if (isGrounded || coyoteTimer > 0) {
+        playerVel.y = 14.5;
+        isGrounded = false;
+        coyoteTimer = 0;
+      }
+    }
+
+    function triggerDash() {
+      if (isPaused || dashCooldown > 0) return;
+      dashTimer = 0.22;
+      dashCooldown = 0.9;
+      showToast('💨 Dash Turbo!');
+    }
+
+    function showToast(msg) {
+      toastEl.textContent = msg;
+      toastEl.style.opacity = '1';
+      clearTimeout(toastEl._t);
+      toastEl._t = setTimeout(() => { toastEl.style.opacity = '0'; }, 1400);
+    }
+
+    function updateHealthUI() {
+      healthTextEl.textContent = health;
+      const pct = (health / maxHealth) * 100;
+      healthRingEl.style.background = `conic-gradient(#ef4444 0% ${pct}%, #e5e7eb ${pct}% 100%)`;
+    }
+
+    // =====================================================
+    // Loop de Física e Animação
+    // =====================================================
+    function updatePhysics(dt) {
+      if (dashTimer > 0) dashTimer -= dt;
+      if (dashCooldown > 0) dashCooldown -= dt;
+      if (coyoteTimer > 0) coyoteTimer -= dt;
+      if (gorillaHopCooldown > 0) gorillaHopCooldown -= dt;
+
+      let inputX = 0;
+      let inputZ = 0;
+
+      if (virtualHandsMode === 'walk') {
+        const leftY = handLeftVec.y;
+        const rightY = handRightVec.y;
+        const dLeft = leftY - prevHandLeftY;   // positivo = puxou para trás
+        const dRight = rightY - prevHandRightY;
+
+        // Só impulsiona se as DUAS mãos começaram/estão para frente (y < -0.15) e foram puxadas para trás
+        const bothForward = prevHandLeftY < -0.15 && prevHandRightY < -0.15;
+        const pullingBack = dLeft > 0.04 && dRight > 0.04;
+
+        if (bothForward && pullingBack) {
+          const power = Math.min((dLeft + dRight) * 14, 1.35);
+          gorillaVelZ = -power;
+          gorillaVelX = (handRightVec.x + handLeftVec.x) * 0.4;
+
+          // Pequeno salto quando as mãos "empurram" o chão
+          if (isGrounded && gorillaHopCooldown <= 0) {
+            playerVel.y = 6.2;
+            isGrounded = false;
+            gorillaHopCooldown = 0.28;
+          }
+        } else {
+          // Desacelera suavemente para dar sensação de embalo
+          gorillaVelZ *= Math.pow(0.08, dt);
+          gorillaVelX *= Math.pow(0.08, dt);
+        }
+
+        inputZ = gorillaVelZ;
+        inputX = gorillaVelX;
+        prevHandLeftY = leftY;
+        prevHandRightY = rightY;
+      } else {
+        inputX = joyVec.x;
+        inputZ = joyVec.y;
+      }
+
+      if (keys['KeyA'] || keys['ArrowLeft']) inputX -= 1;
+      if (keys['KeyD'] || keys['ArrowRight']) inputX += 1;
+      if (keys['KeyW'] || keys['ArrowUp']) inputZ -= 1;
+      if (keys['KeyS'] || keys['ArrowDown']) inputZ += 1;
+
+      const mag = Math.hypot(inputX, inputZ);
+      if (mag > 1) { inputX /= mag; inputZ /= mag; }
+
+      const speed = dashTimer > 0 ? 22 : 10.5;
+      const sinY = Math.sin(camYaw);
+      const cosY = Math.cos(camYaw);
+
+      const moveX = inputX * cosY + inputZ * sinY;
+      const moveZ = -inputX * sinY + inputZ * cosY;
+
+      playerVel.x = moveX * speed;
+      playerVel.z = moveZ * speed;
+      playerVel.y -= 34 * dt;
+
+      playerPos.x += playerVel.x * dt;
+      playerPos.z += playerVel.z * dt;
+      playerPos.y += playerVel.y * dt;
+
+      const pHalf = 0.52;
+      isGrounded = false;
+
+      for (const b of solidBoxes) {
+        if (
+          playerPos.x + pHalf > b.minX && playerPos.x - pHalf < b.maxX &&
+          playerPos.z + pHalf > b.minZ && playerPos.z - pHalf < b.maxZ
+        ) {
+          if (playerPos.y >= b.maxY - 0.8 && playerPos.y <= b.maxY + 0.35 && playerVel.y <= 0) {
+            playerPos.y = b.maxY;
+            playerVel.y = 0;
+            isGrounded = true;
+            coyoteTimer = 0.14;
+          }
+        }
+      }
+
+      if (playerPos.y < -6) {
+        health = Math.max(1, health - 1);
+        updateHealthUI();
+        playerPos.set(0, 6, 8);
+        playerVel.set(0, 0, 0);
+        showToast('💦 Ops! Voltou para a ilha!');
+      }
+
+      if (mag > 0.1) {
+        const targetYaw = Math.atan2(moveX, moveZ);
+        let diff = targetYaw - playerYaw;
+        while (diff < -Math.PI) diff += Math.PI * 2;
+        while (diff > Math.PI) diff -= Math.PI * 2;
+        playerYaw += diff * Math.min(1, dt * 12);
+        walkAnimTime += dt * (dashTimer > 0 ? 18 : 11);
+      } else {
+        walkAnimTime = 0;
+      }
+
+      playerGroup.position.copy(playerPos);
+      playerGroup.rotation.y = playerYaw;
+
+      // Esconde a cabeça/olhos/nariz/dente em Primeira Pessoa ou VR para não ficar dentro da cara
+      if (bodyParts.head) {
+        const hideHead = isFirstPerson || isInVR;
+        bodyParts.head.forEach(part => { part.visible = !hideHead; });
+      }
+
+      if (isGrounded && mag > 0.1) {
+        bodyParts.leftFoot.position.z = 0.08 + Math.sin(walkAnimTime) * 0.25;
+        bodyParts.rightFoot.position.z = 0.08 - Math.sin(walkAnimTime) * 0.25;
+      } else {
+        bodyParts.leftFoot.position.z = 0.08;
+        bodyParts.rightFoot.position.z = 0.08;
+      }
+
+      // Movimenta as mãos flutuantes com os analógicos (Virtual Hands)
+      if (!isInVR) {
+        if (virtualHandsMode !== 'off') {
+          bodyParts.leftHand.position.x = -0.78 + handLeftVec.x * 0.9;
+          bodyParts.leftHand.position.z = 0.35 - handLeftVec.y * 1.1;
+          bodyParts.leftHand.position.y = (isFirstPerson ? 1.85 : 1.28) - handLeftVec.y * 0.25;
+
+          bodyParts.rightHand.position.x = 0.78 + handRightVec.x * 0.9;
+          bodyParts.rightHand.position.z = 0.35 - handRightVec.y * 1.1;
+          bodyParts.rightHand.position.y = (isFirstPerson ? 1.85 : 1.28) - handRightVec.y * 0.25;
+        } else {
+          bodyParts.leftHand.position.set(-0.78, 1.28, 0.15);
+          bodyParts.rightHand.position.set(0.78, 1.28, 0.15);
+        }
+      }
+
+      // Coleta de moedas
+      for (const c of coins) {
+        if (c.collected) continue;
+        c.mesh.rotation.z += dt * 3;
+        if (playerPos.distanceTo(c.mesh.position) < 2.1) {
+          c.collected = true;
+          c.mesh.visible = false;
+          coinCount++;
+          coinCountEl.textContent = coinCount;
+          showToast('+1 Moeda!');
+        }
+      }
+
+      if (isInVR) {
+        // Movimento estilo Gorilla Tag usando os controles físicos do VR
+        const p0 = new THREE.Vector3();
+        const p1 = new THREE.Vector3();
+        vrController0.getWorldPosition(p0);
+        vrController1.getWorldPosition(p1);
+
+        if (vrInitPrev) {
+          const d0 = p0.clone().sub(vrPrevPos0);
+          const d1 = p1.clone().sub(vrPrevPos1);
+          const pushPower = 6.5;
+
+          // Se o controle for empurrado para baixo/trás (puxando o chão), impulsiona o coelhinho
+          let vx = 0, vz = 0, pushed = false;
+          if (d0.y < -0.015) {
+            vx -= d0.x * pushPower;
+            vz -= d0.z * pushPower;
+            pushed = true;
+          }
+          if (d1.y < -0.015) {
+            vx -= d1.x * pushPower;
+            vz -= d1.z * pushPower;
+            pushed = true;
+          }
+
+          if (pushed) {
+            gorillaVelX = Math.max(-1.4, Math.min(1.4, gorillaVelX + vx));
+            gorillaVelZ = Math.max(-1.4, Math.min(1.4, gorillaVelZ + vz));
+            if (isGrounded && gorillaHopCooldown <= 0) {
+              playerVel.y = 6.8;
+              isGrounded = false;
+              gorillaHopCooldown = 0.25;
+            }
+          }
+        }
+        vrPrevPos0.copy(p0);
+        vrPrevPos1.copy(p1);
+        vrInitPrev = true;
+
+        gorillaVelX *= Math.pow(0.12, dt);
+        gorillaVelZ *= Math.pow(0.12, dt);
+        inputX = gorillaVelX;
+        inputZ = gorillaVelZ;
+
+        // Atualiza posição do rig VR acompanhando o coelhinho
+        vrRig.position.set(playerPos.x, playerPos.y + 0.6, playerPos.z);
+        bodyParts.leftHand.position.copy(vrController0.position);
+        bodyParts.rightHand.position.copy(vrController1.position);
+      } else if (isFirstPerson) {
+        playerYaw = camYaw + Math.PI;
+        const eyePos = new THREE.Vector3(playerPos.x, playerPos.y + 2.25, playerPos.z);
+        camera.position.copy(eyePos);
+        const lookDir = new THREE.Vector3(
+          -Math.sin(camYaw) * Math.cos(camPitch - 0.3),
+          Math.sin(0.3 - camPitch),
+          -Math.cos(camYaw) * Math.cos(camPitch - 0.3)
+        );
+        camera.lookAt(eyePos.clone().add(lookDir));
+      } else {
+        const camTarget = new THREE.Vector3(playerPos.x, playerPos.y + 2.2, playerPos.z);
+        const desiredX = camTarget.x + Math.sin(camYaw) * Math.cos(camPitch) * camDist;
+        const desiredY = camTarget.y + Math.sin(camPitch) * camDist;
+        const desiredZ = camTarget.z + Math.cos(camYaw) * Math.cos(camPitch) * camDist;
+        camera.position.lerp(new THREE.Vector3(desiredX, desiredY, desiredZ), Math.min(1, dt * 8));
+        camera.lookAt(camTarget);
+      }
+    }
+
+    function animate() {
+      const dt = Math.min(clock.getDelta(), 0.05);
+
+      if (waterfallTex) waterfallTex.offset.y += dt * 1.4;
+      clouds.forEach((cl, i) => {
+        cl.position.x += dt * (0.8 + (i % 3) * 0.3);
+        if (cl.position.x > 80) cl.position.x = -80;
+      });
+
+      if (!isPaused) {
+        updatePhysics(dt);
+      } else {
+        camYaw += dt * 0.18;
+        const camTarget = new THREE.Vector3(playerPos.x, playerPos.y + 2.2, playerPos.z);
+        camera.position.set(
+          camTarget.x + Math.sin(camYaw) * Math.cos(camPitch) * camDist,
+          camTarget.y + Math.sin(camPitch) * camDist,
+          camTarget.z + Math.cos(camYaw) * Math.cos(camPitch) * camDist
+        );
+        camera.lookAt(camTarget);
+      }
+
+      renderer.render(scene, camera);
+    }
+
+    function onWindowResize() {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    }
+
+    window.onload = init;
+  </script>
+</body>
+</html>
